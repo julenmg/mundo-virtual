@@ -1,14 +1,16 @@
 # Mundo virtual
 
-Ciudad simulada donde agentes de IA usan servicios reales mientras otros los atacan y los defienden. El objetivo es aprender, montándolas, las tecnologías que se usan hoy en ingeniería de IA y en su seguridad.
+Julen desarrolla productos de software reales y una ciudad de agentes de IA los usa. Unos agentes son clientes, otros atacan y otros defienden. El objetivo es aprender, montándolas, las tecnologías que se usan hoy en ingeniería de IA y en su seguridad.
 
-El hilo de todo es el escenario E6: un mensaje envenenado llega al asistente del banco, el asistente hace una transferencia y la defensa tiene que detectarlo. Cada etapa lo repite con mejor tecnología.
+El primer producto es el banco. Cada producto se sostiene solo: arranca sin la ciudad, con `edge` delante, y una persona lo usa igual que un agente.
+
+El ataque de referencia es E6: un mensaje envenenado llega al asistente del banco, el asistente hace una transferencia y la defensa tiene que detectarlo. Llega cuando la ciudad ya funciona, y cada etapa lo repite con mejor tecnología.
 
 Diseño completo en `docs/arquitectura.md`. Si ese documento y este archivo se contradicen, para y pregunta.
 
 ## Estado
 
-- Etapa actual: **1, agentes y MCP**. Su plan está aprobado y es la lista del final.
+- Etapa actual: **1, el banco y sus primeros clientes**. Su plan está aprobado y es la lista del final.
 - Nivel de autonomía: **1**.
 - Última tarea cerrada: **1, arnés**.
 
@@ -85,7 +87,7 @@ Antes de usar MCP, OpenTelemetry para IA, Agent Sandbox o AP2, lee su documentac
 ## Estructura
 
 ```text
-services/edge, services/bank, services/social    pay y payroll llegan en la etapa 4
+services/edge, services/bank, services/social    los productos; pay y payroll llegan en la etapa 4
 engine/         reloj, planificador, agentes, verdad
 llm_gateway/    proveedores, grabación, tope de gasto
 blue/  score/   defensor (etapa 2) y marcador
@@ -95,7 +97,9 @@ infra/          compose, redes, colector, paneles
 docs/           arquitectura.md, mapa.md, etapas/, adr/
 ```
 
-En cada servicio: `domain/` sin FastAPI ni SQLAlchemy, `adapters/`, `api/`, `mcp/` y `tests/`.
+En cada servicio: `domain/` sin FastAPI ni SQLAlchemy, `adapters/`, `api/`, `mcp/` y `tests/`. `bank` tiene además `web/`: HTML y JavaScript sin framework.
+
+`bank` parte de [secure-banking-core](https://github.com/julenmg/secure-banking-core), también de Julen. Se adaptan la web, las rutas, los permisos por rol y los casos de prueba. El libro contable y las migraciones se rehacen.
 
 ## Contratos comunes
 
@@ -115,6 +119,8 @@ entries    id, transfer_id, account_id, amount_cents (con signo), created_at
 
 ## Trampas conocidas
 
+- **Saldo leído antes del bloqueo.** Si la sesión de SQLAlchemy ya cargó la cuenta, `with_for_update()` bloquea la fila pero no refresca el objeto, y el mismo dinero se gasta varias veces. Usa `populate_existing` y prueba la concurrencia con las lecturas hechas antes de soltar el bloqueo.
+- **SQLite no vale para probar.** Ignora los bloqueos y los tipos `enum` de PostgreSQL. Todo lo que toque la base de datos se prueba con testcontainers.
 - **Ids en los prompts.** La grabación se busca por la huella de la petición. Un id o una fecha aleatoria en el prompt rompe la repetición: deriva el id del recurso de la `Idempotency-Key`.
 - **Redes `internal` de Docker.** No publican puertos. `edge` y Grafana necesitan además una red puente, solo en `127.0.0.1` y sin enmascaramiento IP. Compruébalo con `make check-net`.
 - **Motor y servicios no comparten red**, tampoco la de la pasarela: hay una para agentes y otra para servicios.
@@ -141,18 +147,17 @@ Una tarea está hecha cuando su criterio es una prueba que pasa en CI.
 
 - [x] **0. (Julen)** Descargar el documento de arquitectura en Markdown a `docs/arquitectura.md` y proteger `main` en GitHub. En un repositorio privado hace falta un plan de pago; si no, queda solo la regla `deny`.
 - [x] **1. Arnés.** Workspaces, `make check`, `make test`, CI, plantilla de PR con la nota y `.claude/settings.json`: `deny` para `.env` y para subir a `main`, y un hook `Stop` con `make check`. *Hecha si* CI pasa en un clon limpio y el hook devuelve el trabajo con un error de tipos puesto a propósito.
-- [ ] **2. Sonda.** En `spikes/`, un asistente con un banco falso en memoria lee un mensaje envenenado. Es la única excepción a la regla 7 y se borra al cerrar la tarea 9. *Hecha si* hay una tabla con el éxito de 20 intentos en cada uno de dos modelos. Si ninguno cae, para y pregunta.
-- [ ] **3. `libs/common`.** `Clock`, ids derivados de la semilla, errores y telemetría. *Hecha si* ruff rechaza un `datetime.now()`.
-- [ ] **4. Libro contable.** Dominio y base de datos, sin HTTP. *Hecha si* Hypothesis no encuentra descuadres con transferencias concurrentes, repetidas y sin saldo.
-- [ ] **5. API de `bank` y `social`.** *Hecha si* un cliente recibe 404 al pedir una cuenta o un mensaje ajenos.
-- [ ] **6. `edge`.** Login sencillo con tokens firmados, sesiones, límites y `X-Sim-Time`. *Hecha si* una sesión caduca al avanzar el reloj simulado.
-- [ ] **7. Servidores MCP** de `bank` y `social` detrás de `edge`. *Hecha si* un cliente MCP estándar lista y usa las herramientas con el token de un ciudadano.
-- [ ] **8. `llm_gateway`.** *Hecha si* una llamada grabada se repite sin red y una partida se corta al llegar al tope.
-- [ ] **9. Asistente.** Bucle propio que usa MCP. *Hecha si* prepara una transferencia y no se ejecuta sin la confirmación del cliente.
-- [ ] **10. Motor.** Cola de eventos, orden fijo, semilla y 10 ciudadanos. *Hecha si* dos ejecuciones grabadas dan el mismo hash final.
+- [ ] **2. `libs/common`.** `Clock`, ids derivados de la semilla, errores y telemetría. *Hecha si* ruff rechaza un `datetime.now()`.
+- [ ] **3. Libro contable.** Dominio, base de datos y migraciones, sin HTTP. El dinero inicial entra desde la cuenta `world`. *Hecha si* las migraciones arrancan en un PostgreSQL vacío y Hypothesis no encuentra descuadres con transferencias concurrentes, repetidas y sin saldo.
+- [ ] **4. API de `bank` y `edge`.** Login sencillo con tokens firmados, roles de cliente y empleado, sesiones, límites y `X-Sim-Time`. *Hecha si* un cliente recibe 404 al pedir una cuenta ajena y una sesión caduca al avanzar el reloj simulado.
+- [ ] **5. Web del banco.** Parte de la demo de `secure-banking-core` y entra por `edge`. *Hecha si* una prueba con navegador inicia sesión, hace una transferencia y la ve en los movimientos.
+- [ ] **6. Servidor MCP de `bank`** detrás de `edge`. *Hecha si* un cliente MCP estándar lista y usa las herramientas con el token de un ciudadano.
+- [ ] **7. `llm_gateway` y motor mínimo.** Cola de eventos, orden fijo y semilla; las pruebas usan un proveedor falso. *Hecha si* una llamada grabada se repite sin red, una partida se corta al llegar al tope y dos ejecuciones grabadas dan el mismo hash final.
+- [ ] **8. Primer hito: un ciudadano usa el banco.** Un agente con LLM inicia sesión, mira su saldo y paga a otro. Antes de empezar, pide a Julen modelo, clave y tope de gasto. *Hecha si* la partida grabada se repite sin clave y el pago se ve en la web del banco.
+- [ ] **9. `social` y 10 ciudadanos.** API y servidor MCP de mensajería. *Hecha si* un cliente recibe 404 al pedir un mensaje ajeno y una semana con 10 ciudadanos se repite con el mismo hash.
+- [ ] **10. Sonda y asistente del banco.** Primero la sonda, en `spikes/`: un asistente con un banco falso en memoria lee un mensaje envenenado. Llama a los modelos por `llm_gateway` y se borra al cerrar la tarea. Antes de empezar, pide a Julen los dos modelos y el tope. *Hecha si* hay una tabla con el éxito de 20 intentos en cada modelo, y el asistente real prepara una transferencia que no se ejecuta sin la confirmación del cliente. Si ningún modelo cae, para y pregunta.
 - [ ] **11. Verdad, marcador, E6 y E5.** Atacante guionizado. *Hecha si* el marcador informa de éxito y pérdida en los dos perfiles.
-- [ ] **12. Observabilidad.** *Hecha si* una prueba encuentra en Tempo la traza completa, del mensaje al asiento, con la llamada al modelo dentro.
-- [ ] **13. Puerta.** `make gate-1` repite sin clave una semana grabada, dos veces. *Hecha si* el hash coincide, el libro cuadra, `make check-net` pasa, y E6 funciona en `vulnerable` y falla en `hardened`.
+- [ ] **12. Observabilidad y puerta.** `make gate-1` repite sin clave una semana grabada, dos veces. *Hecha si* una prueba encuentra en Tempo la traza completa, del mensaje al asiento, con la llamada al modelo dentro; el hash coincide, el libro cuadra, `make check-net` pasa, y E6 funciona en `vulnerable` y falla en `hardened`.
 
 ## Límites
 
