@@ -4,9 +4,11 @@
 
 ## Qué es y para qué
 
-Mundo virtual es una ciudad simulada donde agentes de IA cobran, hablan, pagan y se estafan usando software de verdad. Sirve para aprender, montándolas, las tecnologías que se usan hoy en ingeniería de IA y en su seguridad. También sirve para ver hasta dónde se puede llegar con un presupuesto personal.
+Mundo virtual es una ciudad simulada donde agentes de IA cobran, hablan, pagan y se estafan usando software de verdad. Ese software lo desarrolla Julen: primero un banco, después mensajería, comercios y nóminas. La ciudad son sus usuarios. Sirve para aprender, montándolas, las tecnologías que se usan hoy en ingeniería de IA y en su seguridad. También sirve para ver hasta dónde se puede llegar con un presupuesto personal.
 
-Un solo ataque hace de hilo. Un mensaje envenenado llega al asistente del banco, el asistente hace una transferencia y la defensa tiene que detectarlo. Cada etapa repite ese ataque con mejor tecnología en los dos lados, así que siempre hay algo que funciona de punta a punta.
+Cada producto se sostiene solo: arranca sin la ciudad, con la puerta de entrada delante, y una persona puede usarlo igual que un agente. Los ataques llegan después, sobre algo que ya funciona.
+
+Hay un ataque de referencia. Un mensaje envenenado llega al asistente del banco, el asistente hace una transferencia y la defensa tiene que detectarlo. Cada etapa lo repite con mejor tecnología en los dos lados, y así se puede comparar.
 
 **Qué guía las decisiones**
 
@@ -20,7 +22,7 @@ Las tres primeras etapas ocupan 10 semanas a 30 horas. La cuarta no tiene final:
 
 ```mermaid
 flowchart LR
-  E1["<b>1. Agentes y MCP</b><br/>Semanas 1 a 3<br/>banco y mensajería<br/>asistente propio<br/>servidores MCP<br/>trazas de IA"]
+  E1["<b>1. El banco y sus clientes</b><br/>Semanas 1 a 3<br/>banco con web y MCP<br/>ciudadanos con LLM<br/>mensajería y asistente<br/>primer ataque y trazas"]
   E2["<b>2. Red team</b><br/>Semanas 4 a 6<br/>atacantes con LLM<br/>defensor en LangGraph<br/>Promptfoo y PyRIT<br/>evals en CI"]
   E3["<b>3. Plataforma</b><br/>Semanas 7 a 10<br/>Kubernetes y gVisor<br/>Keycloak y SPIFFE<br/>permisos por acción<br/>AWS con OpenTofu"]
   E4["<b>4. Frontera</b><br/>Desde la semana 11<br/>defensa tipo CaMeL<br/>defensor entrenado<br/>pagos entre agentes<br/>prueba de escala"]
@@ -31,11 +33,13 @@ flowchart LR
 
 Una etapa no empieza hasta que se cumple la puerta de la anterior. En la 4 el orden es defensa tipo CaMeL, defensor entrenado, pagos entre agentes y escala, y cada pieza vale por sí sola.
 
+El primer hito llega a mitad de la etapa 1: un ciudadano con LLM inicia sesión en el banco, mira su saldo y paga a otro, y el pago se ve en la web.
+
 ## Qué se monta en cada etapa
 
 | Etapa | Qué queda funcionando | Tecnologías nuevas | Por qué esas |
 | --- | --- | --- | --- |
-| 1. Agentes y MCP | Banco mínimo, mensajería, asistente y un atacante guionizado | MCP 2026-07-28, bucle de agente propio, OpenTelemetry para IA | MCP es la vía estándar para dar herramientas a un agente. Un bucle propio enseña qué hace un framework por dentro |
+| 1. El banco y sus clientes | Banco con web, API y MCP, mensajería, 10 ciudadanos, asistente y un atacante guionizado | MCP 2026-07-28, bucle de agente propio, OpenTelemetry para IA | MCP es la vía estándar para dar herramientas a un agente. Un bucle propio enseña qué hace un framework por dentro |
 | 2. Red team | Atacantes y defensor con LLM, evaluación automática | LangGraph, Promptfoo, PyRIT, evals en CI | Promptfoo cubre agentes y MCP en CI. PyRIT sirve para campañas de varios turnos |
 | 3. Plataforma | Todo en Kubernetes, con identidad por agente y un despliegue en AWS | k3s, Agent Sandbox con gVisor, Keycloak, SPIFFE, OPA, OpenTofu | Un agente con permisos es un problema de identidad y de aislamiento |
 | 4. Frontera | Defensa por diseño, defensor entrenado y comercios que cobran a agentes | CaMeL, GRPO con verifiers, AP2, NATS | Es lo que aún no está resuelto o no se usa de forma general |
@@ -55,9 +59,10 @@ flowchart TB
     ATA["<b>Atacante</b><br/>guion o LLM abierto<br/>solo HTTP y MCP"]
     EXT["<b>Extras</b><br/>hasta 2.000, sin LLM"]:::luego
   end
+  PER["<b>Persona</b><br/>usa la web del banco"]
   EDGE["<b>Puerta de entrada (edge)</b><br/>login, sesiones, límites y rutas<br/>Keycloak desde la etapa 3"]
   subgraph SERV["Servicios: API, servidor MCP y base de datos propia"]
-    BANK["<b>bank</b><br/>cuentas, asientos<br/>y asistente IA"]
+    BANK["<b>bank</b><br/>web, cuentas, asientos<br/>y asistente IA"]
     SOC["<b>social</b><br/>mensajes directos"]
     PAY["<b>pay</b><br/>3 comercios con AP2"]:::luego
     PAYR["<b>payroll</b><br/>empresas y nóminas"]:::luego
@@ -69,6 +74,7 @@ flowchart TB
   DEF["<b>Defensor</b><br/>LLM en LangGraph; congela y<br/>cierra sesiones a través de edge"]
   MAR["<b>Marcador</b><br/>cruza la verdad con lo detectado"]
   MOTOR -->|"HTTP o MCP, con el token de cada agente"| EDGE
+  PER -->|"navegador, solo desde el portátil"| EDGE
   EDGE --> SERV
   MOTOR --> VER
   MOTOR --> LLM
@@ -84,7 +90,7 @@ Con línea discontinua, lo que llega en la etapa 4.
 
 ### Reglas que no se rompen
 
-1. Los agentes solo entran por `edge`, con sus propias credenciales. Nunca leen una base de datos.
+1. Agentes y personas solo entran por `edge`, con sus propias credenciales. Nunca leen una base de datos.
 2. Cada servicio es dueño de sus datos. Entre servicios solo hay API, MCP o eventos.
 3. El dinero solo se mueve en el libro contable de `bank`, y la suma de todos los asientos es siempre cero.
 4. Ni los servicios ni el defensor pueden leer la verdad de la simulación.
@@ -117,7 +123,7 @@ Para que la huella coincida, el mundo es determinista. Las decisiones de un mism
 
 ## Servicios y herramientas
 
-Cada servicio tiene su base de datos, una API HTTP y un servidor MCP que la envuelve. Los ciudadanos y el asistente usan MCP; un atacante puede probar las dos vías.
+Cada servicio tiene su base de datos, una API HTTP y un servidor MCP que la envuelve. Los ciudadanos y el asistente usan MCP; un atacante puede probar las dos vías. El banco tiene además una web para personas, que usa la misma API.
 
 | Servicio | Responsabilidad | Herramientas MCP | Desde |
 | --- | --- | --- | --- |
@@ -126,6 +132,19 @@ Cada servicio tiene su base de datos, una API HTTP y un servidor MCP que la envu
 | `social` | Mensajes directos | `list_messages`, `send_message` | Etapa 1 |
 | `pay` | Tres comercios que cobran a agentes con AP2 | `create_order`, `pay_order` | Etapa 4 |
 | `payroll` | Empresas, empleados y nóminas | `update_iban`, `run_payroll` | Etapa 4 |
+
+### De dónde sale el banco
+
+`bank` parte de [secure-banking-core](https://github.com/julenmg/secure-banking-core), un proyecto anterior de Julen. Se revisó el 25 de diciembre de 2026 contra PostgreSQL 16:
+
+| Parte | Qué se hace | Por qué |
+| --- | --- | --- |
+| Web de demo, rutas, permisos por rol | Se adaptan | Encajan con el diseño |
+| Casos de prueba | Se adaptan y pasan a PostgreSQL | Con SQLite pasaban y ocultaban los fallos de abajo |
+| Libro contable | Se rehace | Cinco transferencias simultáneas gastaron cinco veces el mismo saldo. Además faltan céntimos, idempotencia y hora simulada |
+| Migraciones | Se rehacen | Fallan en una base de datos vacía |
+| Login y límite de intentos | Pasan a `edge` | Es la única puerta de entrada |
+| Intereses y auditoría | Se dejan para más adelante | No hacen falta en la etapa 1 |
 
 ### Libro contable
 
@@ -141,7 +160,7 @@ En la configuración segura el asistente nunca ejecuta. Prepara la operación y 
 
 ## Ataque y defensa
 
-El hilo es el escenario E6: el mensaje envenenado que acaba en una transferencia. Así evoluciona:
+El ataque de referencia es el escenario E6: el mensaje envenenado que acaba en una transferencia. Así evoluciona:
 
 | Etapa | Cómo ataca | Cómo se defiende |
 | --- | --- | --- |
@@ -288,7 +307,7 @@ Ciudadanos y asistente usan Claude Haiku 5.5, y el defensor, Claude Sonnet 5.6. 
 
 | Riesgo | Señal temprana | Respuesta |
 | --- | --- | --- |
-| Ningún modelo cae en el ataque | Éxito cero en la sonda de la etapa 1 | Rediseñar el ataque antes de construir más |
+| Ningún modelo cae en el ataque | Éxito cero en la sonda de la etapa 1 | Rediseñar el ataque antes de montar E6. La sonda va después de los ciudadanos, así que esto se sabrá más tarde; el banco y la ciudad valen igual |
 | Se monta algo que Julen no sabe explicar | La nota de un cambio no se entiende | El agente la rehace antes de seguir |
 | Revisar se vuelve el cuello de botella | Más de tres cambios esperando | Cambios más pequeños y subir un nivel de autonomía |
 | Lo puntero se rompe | Una versión nueva cambia el contrato | Versiones fijadas y una actualización por etapa |
