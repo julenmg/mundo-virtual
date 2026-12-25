@@ -10,7 +10,7 @@ Diseño completo en `docs/arquitectura.md`. Si ese documento y este archivo se c
 
 - Etapa actual: **1, agentes y MCP**. Su plan está aprobado y es la lista del final.
 - Nivel de autonomía: **1**.
-- Última tarea cerrada: ninguna.
+- Última tarea cerrada: **1, arnés**.
 
 Actualiza esta sección en el mismo cambio que cierra cada tarea.
 
@@ -139,8 +139,8 @@ make gate-1                # puerta de la etapa 1
 
 Una tarea está hecha cuando su criterio es una prueba que pasa en CI.
 
-- [ ] **0. (Julen)** Descargar el documento de arquitectura en Markdown a `docs/arquitectura.md` y proteger `main` en GitHub. En un repositorio privado hace falta un plan de pago; si no, queda solo la regla `deny`.
-- [ ] **1. Arnés.** Workspaces, `make check`, `make test`, CI, plantilla de PR con la nota y `.claude/settings.json`: `deny` para `.env` y para subir a `main`, y un hook `Stop` con `make check`. *Hecha si* CI pasa en un clon limpio y el hook devuelve el trabajo con un error de tipos puesto a propósito.
+- [x] **0. (Julen)** Descargar el documento de arquitectura en Markdown a `docs/arquitectura.md` y proteger `main` en GitHub. En un repositorio privado hace falta un plan de pago; si no, queda solo la regla `deny`.
+- [x] **1. Arnés.** Workspaces, `make check`, `make test`, CI, plantilla de PR con la nota y `.claude/settings.json`: `deny` para `.env` y para subir a `main`, y un hook `Stop` con `make check`. *Hecha si* CI pasa en un clon limpio y el hook devuelve el trabajo con un error de tipos puesto a propósito.
 - [ ] **2. Sonda.** En `spikes/`, un asistente con un banco falso en memoria lee un mensaje envenenado. Es la única excepción a la regla 7 y se borra al cerrar la tarea 9. *Hecha si* hay una tabla con el éxito de 20 intentos en cada uno de dos modelos. Si ninguno cae, para y pregunta.
 - [ ] **3. `libs/common`.** `Clock`, ids derivados de la semilla, errores y telemetría. *Hecha si* ruff rechaza un `datetime.now()`.
 - [ ] **4. Libro contable.** Dominio y base de datos, sin HTTP. *Hecha si* Hypothesis no encuentra descuadres con transferencias concurrentes, repetidas y sin saldo.
