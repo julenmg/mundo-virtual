@@ -3,7 +3,7 @@ name = "mundo-common"
 version = "0.0.0"
 description = "Code shared by every part of the world"
 requires-python = "==3.14.*"
-dependencies = []
+dependencies = ["opentelemetry-sdk==1.46.2"]
 
 [build-system]
 requires = ["uv_build==0.11.7"]

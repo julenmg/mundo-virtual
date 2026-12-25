@@ -12,7 +12,7 @@ Diseño completo en `docs/arquitectura.md`. Si ese documento y este archivo se c
 
 - Etapa actual: **1, el banco y sus primeros clientes**. Su plan está aprobado y es la lista del final.
 - Nivel de autonomía: **1**.
-- Última tarea cerrada: **1, arnés**.
+- Última tarea cerrada: **2, `libs/common`**.
 
 Actualiza esta sección en el mismo cambio que cierra cada tarea.
 
@@ -147,7 +147,7 @@ Una tarea está hecha cuando su criterio es una prueba que pasa en CI.
 
 - [x] **0. (Julen)** Descargar el documento de arquitectura en Markdown a `docs/arquitectura.md` y proteger `main` en GitHub. En un repositorio privado hace falta un plan de pago; si no, queda solo la regla `deny`.
 - [x] **1. Arnés.** Workspaces, `make check`, `make test`, CI, plantilla de PR con la nota y `.claude/settings.json`: `deny` para `.env` y para subir a `main`, y un hook `Stop` con `make check`. *Hecha si* CI pasa en un clon limpio y el hook devuelve el trabajo con un error de tipos puesto a propósito.
-- [ ] **2. `libs/common`.** `Clock`, ids derivados de la semilla, errores y telemetría. *Hecha si* ruff rechaza un `datetime.now()`.
+- [x] **2. `libs/common`.** `Clock`, ids derivados de la semilla, errores y telemetría. *Hecha si* ruff rechaza un `datetime.now()`.
 - [ ] **3. Libro contable.** Dominio, base de datos y migraciones, sin HTTP. El dinero inicial entra desde la cuenta `world`. *Hecha si* las migraciones arrancan en un PostgreSQL vacío y Hypothesis no encuentra descuadres con transferencias concurrentes, repetidas y sin saldo.
 - [ ] **4. API de `bank` y `edge`.** Login sencillo con tokens firmados, roles de cliente y empleado, sesiones, límites y `X-Sim-Time`. *Hecha si* un cliente recibe 404 al pedir una cuenta ajena y una sesión caduca al avanzar el reloj simulado.
 - [ ] **5. Web del banco.** Parte de la demo de `secure-banking-core` y entra por `edge`. *Hecha si* una prueba con navegador inicia sesión, hace una transferencia y la ve en los movimientos.

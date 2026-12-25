@@ -140,9 +140,9 @@ Cada servicio tiene su base de datos, una API HTTP y un servidor MCP que la envu
 | Parte | Qué se hace | Por qué |
 | --- | --- | --- |
 | Web de demo, rutas, permisos por rol | Se adaptan | Encajan con el diseño |
-| Casos de prueba | Se adaptan y pasan a PostgreSQL | Con SQLite pasaban y ocultaban los fallos de abajo |
-| Libro contable | Se rehace | Cinco transferencias simultáneas gastaron cinco veces el mismo saldo. Además faltan céntimos, idempotencia y hora simulada |
-| Migraciones | Se rehacen | Fallan en una base de datos vacía |
+| Casos de prueba | Se adaptan y pasan a PostgreSQL | SQLite no tiene los bloqueos ni los tipos de PostgreSQL |
+| Libro contable | Se rehace | Necesita céntimos, idempotencia y hora simulada |
+| Migraciones | Se rehacen | El esquema del libro contable es otro |
 | Login y límite de intentos | Pasan a `edge` | Es la única puerta de entrada |
 | Intereses y auditoría | Se dejan para más adelante | No hacen falta en la etapa 1 |
 
